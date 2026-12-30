@@ -1,0 +1,128 @@
+name: Release M26 Drive Uploader
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform_label: windows-x64
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            platform_label: macos-arm64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Download rclone sidecar (Windows x64)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "src-tauri/binaries" | Out-Null
+          $zipPath = "$env:RUNNER_TEMP/rclone-win64.zip"
+          $extractDir = "$env:RUNNER_TEMP/rclone-win64"
+          Invoke-WebRequest -Uri "https://downloads.rclone.org/rclone-current-windows-amd64.zip" -OutFile $zipPath
+          Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+          $rcloneExe = Get-ChildItem -Path $extractDir -Recurse -Filter "rclone.exe" | Select-Object -First 1
+          if (-not $rcloneExe) { throw "rclone.exe not found in archive" }
+          Copy-Item -Path $rcloneExe.FullName -Destination "src-tauri/binaries/rclone-x86_64-pc-windows-msvc.exe" -Force
+
+      - name: Download rclone sidecar (macOS Apple Silicon)
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p src-tauri/binaries
+          curl -fsSL "https://downloads.rclone.org/rclone-current-osx-arm64.zip" -o "$RUNNER_TEMP/rclone-arm64.zip"
+          unzip -q -o "$RUNNER_TEMP/rclone-arm64.zip" -d "$RUNNER_TEMP/rclone-arm64"
+          RCLONE_BIN="$(find "$RUNNER_TEMP/rclone-arm64" -type f -name rclone | head -n 1)"
+          if [ -z "$RCLONE_BIN" ]; then
+            echo "rclone binary not found in archive" >&2
+            exit 1
+          fi
+          cp "$RCLONE_BIN" "src-tauri/binaries/rclone-aarch64-apple-darwin"
+          chmod +x "src-tauri/binaries/rclone-aarch64-apple-darwin"
+
+      - name: Build Tauri application (Windows)
+        if: matrix.os == 'windows-latest'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --target x86_64-pc-windows-msvc --bundles nsis,msi
+
+      - name: Package Windows portable zip
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $portableDir = "$env:RUNNER_TEMP/M26-Drive-Uploader-Portable"
+          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+          $appExe = "src-tauri/target/x86_64-pc-windows-msvc/release/m26-drive-uploader.exe"
+          Copy-Item -Path $appExe -Destination "$portableDir/M26 Drive Uploader.exe" -Force
+          Copy-Item -Path "src-tauri/binaries/rclone-x86_64-pc-windows-msvc.exe" -Destination "$portableDir/rclone.exe" -Force
+          New-Item -ItemType Directory -Force -Path "release-artifacts" | Out-Null
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "release-artifacts/M26-Drive-Uploader-$tag-windows-x64-portable.zip" -Force
+          Get-ChildItem -Path "src-tauri/target/x86_64-pc-windows-msvc/release/bundle" -Recurse -Include *.exe,*.msi,*.sig | Copy-Item -Destination "release-artifacts/" -Force
+
+      - name: Build Tauri application (macOS Apple Silicon)
+        if: matrix.os == 'macos-latest'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --target aarch64-apple-darwin --bundles dmg,app
+
+      - name: Collect macOS artifacts
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-artifacts
+          find "src-tauri/target/aarch64-apple-darwin/release/bundle" \( -name "*.dmg" -o -name "*.tar.gz" -o -name "*.sig" \) -exec cp {} release-artifacts/ \;
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: m26-drive-uploader-${{ matrix.platform_label }}
+          path: release-artifacts/*
+
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-artifacts/*

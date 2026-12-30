@@ -1,0 +1,29 @@
+[package]
+name = "m26-drive-uploader"
+version = "0.1.0"
+description = "Offline-first desktop GUI wrapper for rclone tailored for Google Drive media uploads"
+authors = ["M26"]
+edition = "2021"
+
+[lib]
+name = "m26_drive_uploader_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-process = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "io-util", "sync", "rt-multi-thread", "macros", "time"] }
+rayon = "1.10"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"
+
+[profile.dev]
+debug = 0

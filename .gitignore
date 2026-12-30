@@ -1,0 +1,38 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+dist-ssr
+src-tauri/target
+
+# Local env & secrets
+.env
+.env.*
+rclone.conf
+client_secret*.json
+**/client_secret*.json
+
+# Local scratch/test folders & raw design files
+Test JSon/
+Logo/
+M26 Drive Uploader Logo.png
+
+# Downloaded rclone sidecar binaries (fetched automatically in CI)
+src-tauri/binaries/rclone-*
+
+# Editor directories
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
