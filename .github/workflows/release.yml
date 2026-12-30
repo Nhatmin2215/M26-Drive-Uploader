@@ -79,10 +79,16 @@ jobs:
 
       - name: Build Tauri application (Windows)
         if: matrix.os == 'windows-latest'
+        shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri build --target x86_64-pc-windows-msvc --bundles nsis,msi
+        run: |
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            npx tauri build --target x86_64-pc-windows-msvc --bundles nsis,msi --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          } else {
+            npx tauri build --target x86_64-pc-windows-msvc --bundles nsis,msi
+          }
 
       - name: Package Windows portable zip
         if: matrix.os == 'windows-latest'
@@ -101,10 +107,16 @@ jobs:
 
       - name: Build Tauri application (macOS Apple Silicon)
         if: matrix.os == 'macos-latest'
+        shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri build --target aarch64-apple-darwin --bundles dmg,app
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx tauri build --target aarch64-apple-darwin --bundles dmg,app --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          else
+            npx tauri build --target aarch64-apple-darwin --bundles dmg
+          fi
 
       - name: Collect macOS artifacts
         if: matrix.os == 'macos-latest'
