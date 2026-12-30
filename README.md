@@ -1,6 +1,24 @@
-# M26 Drive Uploader
+<div align="center">
+  <img src="src/assets/logo.png" alt="M26 Drive Uploader Logo" width="128" height="128" />
+  <h1>M26 Drive Uploader</h1>
+  <p><strong>Công cụ tải ảnh RAW/JPG và video 4K/FHD đa luồng lên Google Drive dành cho Photographer &amp; Video Editor</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/version-0.1.0-f97316?style=flat-square" alt="Version" />
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-0284c7?style=flat-square" alt="Platform" />
+    <img src="https://img.shields.io/badge/engine-Tauri%20v2%20%2B%20rclone-16a34a?style=flat-square" alt="Engine" />
+  </p>
+</div>
 
-Ứng dụng desktop (Windows x64 & macOS Apple Silicon) giúp tải hàng nghìn **ảnh RAW/JPG** và **video 4K/FHD** dung lượng lớn lên Google Drive tốc độ cao nhờ lõi `rclone` đa luồng — giao diện trực quan, không cần gõ dòng lệnh.
+> [!WARNING]
+> **Thông báo phiên bản `v0.1.0`**
+>
+> **M26 Drive Uploader** hiện đang trong giai đoạn **phát triển sớm** và vẫn tiếp tục được tối ưu về tốc độ, độ ổn định cũng như trải nghiệm người dùng. Trong quá trình sử dụng có thể phát sinh lỗi nhỏ tùy theo môi trường mạng hoặc cấu hình Google Cloud.
+>
+> Mọi báo lỗi (bug) hoặc góp ý tính năng đều rất quý giá! Bạn có thể gửi phản hồi trực tiếp tại mục [**GitHub Issues**](https://github.com/Nhatmin2215/M26-Drive-Uploader/issues) kèm thông tin:
+>
+> - Hệ điều hành đang dùng (Windows 10/11 hoặc macOS Apple Silicon).
+> - Loại dữ liệu đang tải (tệp lẻ / thư mục hỗn hợp, số lượng ảnh/video hoặc dung lượng) và chế độ số luồng.
+> - Mô tả ngắn thao tác gây lỗi (kèm ảnh chụp màn hình hoặc nội dung trong mục *Nhật ký Cảnh báo & Lỗi* nếu có).
 
 ---
 
@@ -22,8 +40,8 @@ Truy cập trang phát hành chính thức:
 
 ### Trên Windows 10 / 11 (64-bit)
 Chọn 1 trong 2 tệp:
-- **Bản cài đặt (Khuyên dùng):** `M26 Drive Uploader_x.x.x_x64-setup.exe` (hoặc `.msi`) — bấm đúp để cài như phần mềm bình thường.
-- **Bản Portable (Không cần cài):** `M26-Drive-Uploader-...-windows-x64-portable.zip` — giải nén ra một thư mục rồi mở `M26 Drive Uploader.exe` chạy ngay.
+- **Bản cài đặt (Khuyên dùng):** `M26-Drive-Uploader-v0.1.0-x64-setup.exe` (hoặc `.msi`) — bấm đúp để cài như phần mềm bình thường.
+- **Bản Portable (Không cần cài):** `M26-Drive-Uploader-v0.1.0-windows-x64-portable.zip` — giải nén ra một thư mục rồi mở `M26 Drive Uploader.exe` chạy ngay.
 
 > **Lưu ý Windows SmartScreen (lần mở đầu tiên):**
 > Vì đây là ứng dụng miễn phí chưa mua chứng chỉ ký số thương mại, Windows có thể hiện bảng xanh *"Windows protected your PC"*. Bạn chỉ cần bấm **More info** (Thông tin thêm) → **Run anyway** (Vẫn chạy).
